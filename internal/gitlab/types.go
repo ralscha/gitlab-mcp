@@ -59,6 +59,7 @@ type References struct {
 }
 
 type Issue struct {
+	MarkdownLink string      `json:"markdown_link,omitempty"`
 	ID           int         `json:"id"`
 	IID          int         `json:"iid"`
 	ProjectID    int         `json:"project_id"`

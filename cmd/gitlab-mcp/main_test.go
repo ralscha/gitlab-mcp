@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -20,9 +21,10 @@ func TestRunHelpSucceeds(t *testing.T) {
 }
 
 func TestStdioTransportListTools(t *testing.T) {
+	exe := buildSmokeBinary(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "go", "run", ".", "--gitlab-token=test-token", "--mode=readonly", "--transport=stdio")
+	cmd := exec.CommandContext(ctx, exe, "--gitlab-token=test-token", "--mode=readonly", "--transport=stdio")
 	cmd.Env = os.Environ()
 	client := mcp.NewClient(&mcp.Implementation{Name: "smoke-test", Version: "0"}, nil)
 	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
@@ -46,4 +48,16 @@ func TestStdioTransportListTools(t *testing.T) {
 	if !foundRead {
 		t.Error("gitlab_get_project not registered")
 	}
+}
+
+func buildSmokeBinary(t *testing.T) string {
+	t.Helper()
+	exe := filepath.Join(t.TempDir(), "gitlab-mcp.exe")
+	// Use the test deadline for compilation and reserve the transport deadline for the running server.
+	//nolint:gosec // The build arguments are fixed and output goes to the test directory.
+	build := exec.CommandContext(t.Context(), "go", "build", "-o", exe, ".")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	return exe
 }

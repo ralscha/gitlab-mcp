@@ -63,6 +63,36 @@ func (c *Client) ListMergeRequests(ctx context.Context, opts ListMergeRequestsOp
 	return mergeRequests, pagination(headers, opts.Page, opts.PerPage, len(mergeRequests)), err
 }
 
+// PendingReviews checks the authenticated reviewer's state for each candidate.
+func (c *Client) PendingReviews(ctx context.Context, page, perPage int) ([]MergeRequest, PageInfo, error) {
+	user, err := c.CurrentUser(ctx)
+	if err != nil {
+		return nil, PageInfo{}, err
+	}
+	items, info, err := c.ListMergeRequests(ctx, ListMergeRequestsOptions{Scope: "all", State: "opened", ReviewerID: user.ID, Page: page, PerPage: perPage})
+	if err != nil {
+		return nil, info, err
+	}
+	pending := make([]MergeRequest, 0, len(items))
+	for _, mr := range items {
+		var reviewers []struct {
+			User  User   `json:"user"`
+			State string `json:"state"`
+		}
+		path := fmt.Sprintf("projects/%d/merge_requests/%d/reviewers", mr.ProjectID, mr.IID)
+		if _, err := c.doJSON(ctx, http.MethodGet, path, nil, nil, &reviewers); err != nil {
+			return nil, info, err
+		}
+		for _, reviewer := range reviewers {
+			if reviewer.User.ID == user.ID && (reviewer.State == "unreviewed" || reviewer.State == "review_started") {
+				pending = append(pending, mr)
+				break
+			}
+		}
+	}
+	return pending, info, nil
+}
+
 func (c *Client) GetMergeRequest(ctx context.Context, project string, iid int) (*MergeRequest, error) {
 	var mergeRequest MergeRequest
 	path := fmt.Sprintf("%s/merge_requests/%d", projectPath(project), iid)

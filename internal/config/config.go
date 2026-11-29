@@ -48,7 +48,7 @@ func load(args []string, output io.Writer) (*Config, error) {
 		GitLabToken:   os.Getenv("GITLAB_TOKEN"),
 		Mode:          ModeReadOnly,
 		Transport:     TransportStdio,
-		HTTPAddr:      ":8080",
+		HTTPAddr:      "127.0.0.1:8080",
 		AuthToken:     os.Getenv("MCP_AUTH_TOKEN"),
 	}
 	if value := os.Getenv("GITLAB_BASE_URL"); value != "" {

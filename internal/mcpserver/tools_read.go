@@ -194,6 +194,18 @@ func listMergeRequests(client *gitlab.Client) mcp.ToolHandlerFor[ListMergeReques
 	}
 }
 
+type PendingReviewsInput struct {
+	Page    int `json:"page,omitempty"`
+	PerPage int `json:"per_page,omitempty"`
+}
+
+func pendingReviews(client *gitlab.Client) mcp.ToolHandlerFor[PendingReviewsInput, MergeRequestsPage] {
+	return func(ctx context.Context, _ *mcp.CallToolRequest, in PendingReviewsInput) (*mcp.CallToolResult, MergeRequestsPage, error) {
+		items, page, err := client.PendingReviews(ctx, in.Page, in.PerPage)
+		return nil, MergeRequestsPage{MergeRequests: items, Pagination: page}, err
+	}
+}
+
 type MergeRequestInput struct {
 	Project string `json:"project" jsonschema:"numeric project id or path such as group/project"`
 	IID     int    `json:"iid" jsonschema:"project-scoped merge request IID shown as !123 in GitLab"`
@@ -459,6 +471,7 @@ func registerReadTools(s *mcp.Server, client *gitlab.Client) {
 	mcp.AddTool(s, &mcp.Tool{Name: "gitlab_list_issues", Description: "List and filter GitLab issues in one project or across projects.", Annotations: readOnlyHint}, listIssues(client))
 	mcp.AddTool(s, &mcp.Tool{Name: "gitlab_get_issue", Description: "Get one GitLab issue by project and IID.", Annotations: readOnlyHint}, getIssue(client))
 	mcp.AddTool(s, &mcp.Tool{Name: "gitlab_list_issue_notes", Description: "List notes (comments and system events) on a GitLab issue.", Annotations: readOnlyHint}, listIssueNotes(client))
+	mcp.AddTool(s, &mcp.Tool{Name: "gitlab_pending_reviews", Description: "List open merge requests still awaiting your review. Follow candidate pagination even when a page has no pending reviews.", Annotations: readOnlyHint}, pendingReviews(client))
 	mcp.AddTool(s, &mcp.Tool{Name: "gitlab_list_merge_requests", Description: "List and filter GitLab merge requests in one project or across projects.", Annotations: readOnlyHint}, listMergeRequests(client))
 	mcp.AddTool(s, &mcp.Tool{Name: "gitlab_get_merge_request", Description: "Get one GitLab merge request by project and IID.", Annotations: readOnlyHint}, getMergeRequest(client))
 	mcp.AddTool(s, &mcp.Tool{Name: "gitlab_list_merge_request_diffs", Description: "List the per-file diffs for a GitLab merge request.", Annotations: readOnlyHint}, listMergeRequestDiffs(client))

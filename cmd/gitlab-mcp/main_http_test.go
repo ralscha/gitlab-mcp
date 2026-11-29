@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strconv"
 	"sync"
 	"testing"
@@ -17,6 +16,7 @@ import (
 )
 
 func TestHTTPTransportListTools(t *testing.T) {
+	exe := buildSmokeBinary(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -26,12 +26,7 @@ func TestHTTPTransportListTools(t *testing.T) {
 	port := listener.Addr().(*net.TCPAddr).Port
 	_ = listener.Close()
 	addr := "127.0.0.1:" + strconv.Itoa(port)
-	exe := filepath.Join(t.TempDir(), "gitlab-mcp.exe")
-	//nolint:gosec // The executable output is an isolated test temp path.
-	build := exec.CommandContext(ctx, "go", "build", "-o", exe, ".")
-	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build: %v\n%s", err, output)
-	}
+
 	//nolint:gosec // exe is the binary built above in an isolated test temp path.
 	cmd := exec.CommandContext(ctx, exe, "--gitlab-token=test-token", "--mode=readwrite", "--transport=http", "--http-addr="+addr, "--auth-token=mcp-secret")
 	cmd.Env = os.Environ()

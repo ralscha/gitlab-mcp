@@ -52,7 +52,7 @@ Flags override environment variables.
 | `GITLAB_TOKEN` | `--gitlab-token` | required | Personal, project, or group access token |
 | `GITLAB_MODE` | `--mode` | `readonly` | `readonly` or `readwrite` |
 | `MCP_TRANSPORT` | `--transport` | `stdio` | `stdio` or `http` |
-| `MCP_HTTP_ADDR` | `--http-addr` | `:8080` | HTTP listen address |
+| `MCP_HTTP_ADDR` | `--http-addr` | `127.0.0.1:8080` | HTTP listen address |
 | `MCP_AUTH_TOKEN` | `--auth-token` | empty | Bearer token required from HTTP MCP clients |
 
 Run `gitlab-mcp --version` to print the build version.

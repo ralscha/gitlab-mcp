@@ -31,7 +31,7 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Transport != TransportStdio {
 		t.Errorf("Transport = %q", cfg.Transport)
 	}
-	if cfg.HTTPAddr != ":8080" {
+	if cfg.HTTPAddr != "127.0.0.1:8080" {
 		t.Errorf("HTTPAddr = %q", cfg.HTTPAddr)
 	}
 	if cfg.IsReadWrite() {

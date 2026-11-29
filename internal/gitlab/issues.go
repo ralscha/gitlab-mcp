@@ -4,8 +4,20 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 )
+
+func (issue *Issue) addMarkdownLink() {
+	u, err := url.Parse(issue.WebURL)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return
+	}
+	label := strings.Join(strings.Fields(issue.Title), " ")
+	label = strings.NewReplacer(`\`, `\\`, "[", `\[`, "]", `\]`).Replace(label)
+	issue.MarkdownLink = fmt.Sprintf("[#%d %s](<%s>)", issue.IID, label, u.String())
+}
 
 type ListIssuesOptions struct {
 	Project      string
@@ -45,6 +57,9 @@ func (c *Client) ListIssues(ctx context.Context, opts ListIssuesOptions) ([]Issu
 	}
 	var issues []Issue
 	headers, err := c.doJSON(ctx, http.MethodGet, path, query, nil, &issues)
+	for i := range issues {
+		issues[i].addMarkdownLink()
+	}
 	return issues, pagination(headers, opts.Page, opts.PerPage, len(issues)), err
 }
 
@@ -52,6 +67,7 @@ func (c *Client) GetIssue(ctx context.Context, project string, iid int) (*Issue,
 	var issue Issue
 	path := fmt.Sprintf("%s/issues/%d", projectPath(project), iid)
 	_, err := c.doJSON(ctx, http.MethodGet, path, nil, nil, &issue)
+	issue.addMarkdownLink()
 	return &issue, err
 }
 
@@ -95,6 +111,7 @@ func (c *Client) CreateIssue(ctx context.Context, project string, in CreateIssue
 	}
 	var issue Issue
 	_, err := c.doJSON(ctx, http.MethodPost, projectPath(project)+"/issues", nil, body, &issue)
+	issue.addMarkdownLink()
 	return &issue, err
 }
 
@@ -149,6 +166,7 @@ func (c *Client) UpdateIssue(ctx context.Context, project string, iid int, in Up
 	var issue Issue
 	path := fmt.Sprintf("%s/issues/%d", projectPath(project), iid)
 	_, err := c.doJSON(ctx, http.MethodPut, path, nil, body, &issue)
+	issue.addMarkdownLink()
 	return &issue, err
 }
 
